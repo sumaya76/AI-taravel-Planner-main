@@ -1,3 +1,4 @@
+import os
 import re
 from datetime import date, datetime, timedelta
 
@@ -5,7 +6,21 @@ import pandas as pd
 import psycopg
 import requests
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 from langchain_core.messages import HumanMessage
+
+try:
+    for name in (
+        "DATABASE_URL",
+        "GROQ_API_KEY",
+        "GROQ_MODEL",
+        "TAVILY_API_KEY",
+        "AVIATIONSTACK_API_KEY",
+    ):
+        if name in st.secrets:
+            os.environ[name] = str(st.secrets[name])
+except StreamlitSecretNotFoundError:
+    pass
 
 from main import app
 from travel_features import (

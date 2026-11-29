@@ -6,6 +6,8 @@
 # Python virtual environments
 venv/
 .venv/
+.venv-py315/
+.venv-run/
 env/
 langgraph_env3/
 
@@ -17,3 +19,5 @@ __pycache__/
 # Local tooling and logs
 .vscode/
 *.log
+.neon
+node_modules/
