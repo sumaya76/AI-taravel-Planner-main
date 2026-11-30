@@ -1,35 +1,121 @@
 # Wayfarer AI Travel Planner
 
-Wayfarer is a Streamlit travel-planning app. It combines a LangGraph agent
-workflow with flight and hotel research, then creates a day-by-day trip plan.
+Wayfarer is an AI-assisted travel-planning web application built with
+Streamlit. It combines a LangGraph multi-agent workflow, live external
+research, and PostgreSQL persistence to create practical, day-by-day travel
+plans.
 
-## Features
+## Key Features
 
-- Trip form for destination, departure date, travelers, duration, budget,
-  currency, and travel style.
-- Destination and sample-trip buttons that fill in the form.
-- Flight and hotel research using AviationStack and Tavily.
-- Route-filtered live flight research using departure and arrival IATA airport
-  codes.
-- AI-generated daily itinerary and final trip summary using Groq.
-- Estimated flight, accommodation, food, local transport, and activity budget
-  breakdown.
-- PostgreSQL-backed trip history, with options to load and update saved trips.
-- Destination and itinerary-place map, plus an Open-Meteo forecast when the
-  departure date is within the available forecast window.
-- PDF and Markdown downloads.
+- **Personalized trip planning:** Destination, dates, travelers, trip duration,
+  budget, currency, travel style, and custom preferences.
+- **Quick-start options:** Popular destination cards and ready-made trip prompts.
+- **Airport route search:** Departure and arrival IATA codes with route validation.
+- **Flight research:** AviationStack live-route records, filtered for the
+  selected departure and arrival airports.
+- **Hotel discovery:** Tavily searches for relevant hotel options and sources.
+- **AI itinerary generation:** Groq generates a morning, afternoon, and evening
+  plan for every requested day.
+- **Budget planning:** Automatically divides the total budget across flights,
+  accommodation, food, local transport, and activities.
+- **Saved trip history:** PostgreSQL stores plans separately by user/thread ID,
+  with load and update support.
+- **Interactive map:** Displays the destination and itinerary landmarks.
+- **Weather forecast:** Open-Meteo data for departures within the next 16 days.
+- **Multiple export formats:** Download the completed plan as PDF or Markdown.
+- **Responsive interface:** Streamlit layout and custom styling for desktop and
+  mobile screens.
+- **Provider-safe handling:** The app reports failed or missing API searches
+  instead of presenting unrelated or fabricated results.
 
-Prices in the budget breakdown are planning estimates, not live quotes or
-confirmed bookings. Weather forecasts are available only for dates within the
-next 16 days.
+Budget values are planning estimates, not live supplier quotes or confirmed
+bookings. Weather forecasts are available only for supported forecast dates.
+
+## Methodology
+
+1. **Input collection**
+   - The user provides trip requirements through the Streamlit form.
+   - The app validates dates, IATA airport codes, destinations, traveler count,
+     and budget values before invoking the workflow.
+
+2. **Structured agent workflow**
+   - LangGraph passes a shared travel state through a flight agent, hotel agent,
+     itinerary agent, and final response agent.
+   - State includes the user request, route details, departure date, flight
+     results, hotel results, itinerary, messages, and call count.
+
+3. **External research**
+   - AviationStack provides route-matching flight records.
+   - Tavily searches for hotel information and returns the most relevant sources.
+   - Open-Meteo provides geocoding and forecast data when the trip date is
+     within the available forecast window.
+   - OpenStreetMap Nominatim resolves itinerary landmarks that need coordinates.
+
+4. **AI planning**
+   - Groq receives the exact trip details together with the flight and hotel
+     research.
+   - The model creates one Markdown-formatted itinerary day at a time and
+     distinguishes estimates from verified search data.
+   - A final agent consolidates the itinerary and supplied requirements into a
+     concise travel summary.
+
+5. **Post-processing and visualization**
+   - The app calculates a fixed-category budget breakdown.
+   - It extracts recognizable places from the itinerary and prepares map points.
+   - It formats the itinerary into tabs, expansion panels, charts, maps, and
+     weather cards.
+
+6. **Persistence and export**
+   - Trip details and generated research are saved to PostgreSQL.
+   - Existing trips can be loaded and updated using the selected user/thread ID.
+   - The final plan can be exported as PDF or Markdown.
+
+## System Architecture
+
+```text
+Streamlit UI
+    |
+    +--> LangGraph StateGraph
+    |      +--> Flight Agent --> AviationStack
+    |      +--> Hotel Agent --> Tavily
+    |      +--> Itinerary Agent --> Groq
+    |      +--> Final Response Agent --> Groq
+    |
+    +--> Travel feature services
+    |      +--> Open-Meteo
+    |      +--> OpenStreetMap / Nominatim
+    |      +--> Budget calculation
+    |      +--> PDF generation
+    |
+    +--> PostgreSQL
+           +--> travel_plans
+           +--> LangGraph checkpointer tables
+```
+
+## Project Structure
+
+```text
+frontend.py          Streamlit interface and result rendering
+main.py              LangGraph agents, state, and graph definition
+travel_features.py   Database, weather, maps, budget, and PDF helpers
+tools/flight_tool.py AviationStack flight lookup
+tools/tavily_tool.py Tavily hotel search
+requirements.txt     Python dependencies
+README.md            Setup and project documentation
+```
 
 ## Requirements
 
-- Python
+- Python 3.10 or newer
 - PostgreSQL
-- API keys for Groq and Tavily
-- An AviationStack API key for flight search
-- AviationStack Basic or higher only if future flight schedules are needed
+- Groq API key
+- Tavily API key
+- AviationStack API key
+- Internet access for external research and geocoding
+
+AviationStack Basic or a higher plan is required only when searching future
+flight schedules. The included `/flights` lookup supports live route records,
+not guaranteed schedules for an arbitrary future trip date.
 
 ## Windows setup
 
@@ -52,6 +138,12 @@ directly instead:
 Create a PostgreSQL database, for example `AI_travelPlaner`. On first app
 startup, the application creates the `travel_plans` table and its index.
 The LangGraph checkpointer also creates its own tables.
+
+PostgreSQL example on Windows:
+
+```sql
+CREATE DATABASE "AI_travelPlaner";
+```
 
 ## Environment variables
 
@@ -95,3 +187,24 @@ Then open the local URL shown in the terminal, usually `http://localhost:8501`.
 
 Live provider results depend on network access, service availability, and valid
 API credentials. The app does not book flights or hotels.
+
+## Using the Application
+
+1. Enter or select a destination.
+2. Choose departure and arrival IATA airports.
+3. Set the departure date, travelers, duration, budget, currency, and travel style.
+4. Optionally add custom preferences.
+5. Select **Build my travel plan**.
+6. Review the generated itinerary, budget, map, weather, and research tabs.
+7. Download the plan as PDF or Markdown.
+8. Enter a user/thread ID in the sidebar to load and update saved trips.
+
+## Limitations
+
+- AI itinerary and cost estimates may contain inaccuracies and should be verified.
+- Flight lookup is route-based and does not guarantee availability or future schedules.
+- Hotel search results are research references, not reservation confirmations.
+- Weather coverage is limited to approximately the next 16 days.
+- External services may be unavailable because of rate limits, network issues,
+  or invalid credentials.
+- The app does not perform payment processing or hotel/flight bookings.
