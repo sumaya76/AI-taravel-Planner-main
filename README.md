@@ -72,6 +72,14 @@ bookings. Weather forecasts are available only for supported forecast dates.
 
 ## System Architecture
 
+![Wayfarer AI Travel Planner architecture](assets/wayfarer-ai-travel-planner-architecture.png)
+
+### Workflow Overview
+
+![Wayfarer AI travel-planning workflow](assets/wayfarer-workflow-overview.png)
+
+Editable Mermaid source:
+
 ```mermaid
 flowchart TD
     USER[Traveler] --> UI[Streamlit UI<br/>Trip details and preferences]
