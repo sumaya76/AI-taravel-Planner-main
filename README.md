@@ -72,24 +72,36 @@ bookings. Weather forecasts are available only for supported forecast dates.
 
 ## System Architecture
 
-```text
-Streamlit UI
-    |
-    +--> LangGraph StateGraph
-    |      +--> Flight Agent --> AviationStack
-    |      +--> Hotel Agent --> Tavily
-    |      +--> Itinerary Agent --> Groq
-    |      +--> Final Response Agent --> Groq
-    |
-    +--> Travel feature services
-    |      +--> Open-Meteo
-    |      +--> OpenStreetMap / Nominatim
-    |      +--> Budget calculation
-    |      +--> PDF generation
-    |
-    +--> PostgreSQL
-           +--> travel_plans
-           +--> LangGraph checkpointer tables
+```mermaid
+flowchart TD
+    USER[Traveler] --> UI[Streamlit UI<br/>Trip details and preferences]
+    UI --> VALIDATE[Validate trip inputs]
+    VALIDATE --> GRAPH[LangGraph workflow]
+
+    subgraph AGENTS[AI travel-planning workflow]
+        FLIGHT[Flight agent]
+        HOTEL[Hotel agent]
+        ITINERARY[Itinerary agent]
+        FINAL[Final response agent]
+        FLIGHT --> HOTEL --> ITINERARY --> FINAL
+    end
+
+    GRAPH --> FLIGHT
+    FLIGHT --> AVIATION[AviationStack API]
+    HOTEL --> TAVILY[Tavily Search API]
+    ITINERARY --> GROQ[Groq language model]
+    FINAL --> GROQ
+    FINAL --> POST[Post-processing]
+
+    POST --> BUDGET[Budget breakdown]
+    POST --> GEO[Destination and landmark lookup]
+    GEO --> OSM[OpenStreetMap / Nominatim]
+    GEO --> WEATHER[Open-Meteo forecast]
+    POST --> RESULTS[Itinerary, map, weather, and research views]
+    RESULTS --> DOWNLOAD[PDF / Markdown download]
+
+    UI --> DB[(PostgreSQL trip history)]
+    GRAPH -. checkpoints .-> DB
 ```
 
 ## Project Structure
